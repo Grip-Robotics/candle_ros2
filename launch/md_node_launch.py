@@ -80,6 +80,7 @@ def generate_launch_description():
         DeclareLaunchArgument("homing_travel_margin_rad", default_value="0.5"),
         DeclareLaunchArgument("homing_contact_duration_s", default_value="0.25"),
         DeclareLaunchArgument("homing_timeout_s", default_value="2.0"),
+        DeclareLaunchArgument("homing_limit_release_time", default_value="true"),
     ]
 
     bus = LaunchConfiguration("bus")
@@ -229,6 +230,9 @@ def generate_launch_description():
                         ),
                         "init_devices_zero": ParameterValue(
                             LaunchConfiguration("init_devices_zero"), value_type=bool
+                        ),
+                        "homing_limit_release_time": ParameterValue(
+                            LaunchConfiguration("homing_limit_release_time"), value_type=bool
                         ),
                         "homing_required": ParameterValue(
                             LaunchConfiguration("homing_required"), value_type=bool

@@ -56,8 +56,9 @@ void MdNode::recordDiagnosticFeedback(mab::MD& md, bool valid, double logicalPos
         sample.controlState = static_cast<int>(home->state);
         sample.elapsed = home->elapsed;
         sample.settled = home->settledTime;
-        sample.timeout = home->state == ImpedanceHome::State::Releasing ?
-                         home->config.releaseTimeout : home->config.timeout;
+        sample.timeout = home->config.timeout;
+        if (home->state == ImpedanceHome::State::Releasing || home->state == ImpedanceHome::State::Ready)
+            sample.timeout = home->config.limitReleaseTime ? home->config.releaseTimeout : NAN;
         sample.torqueLimit = home->config.torque;
     }
     history.observe(sample);

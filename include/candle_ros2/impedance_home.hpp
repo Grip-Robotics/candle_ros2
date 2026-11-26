@@ -15,6 +15,7 @@ struct ImpedanceHome
         double contactDuration = 0.25;
         double timeout = 2.0;
         double releaseTimeout = 3.0; // Passive rebound can outlast the powered search.
+        bool limitReleaseTime = true;
     };
     enum class State { Searching, Found, Releasing, Ready, Failed };
     Config config;
@@ -99,7 +100,8 @@ struct ImpedanceHome
         elapsed += dt;
         return std::isfinite(position) && std::isfinite(velocity) && std::isfinite(torque) &&
                std::isfinite(dt) && dt > 0.0 && dt <= motion.feedbackTimeout &&
-               elapsed < (state == State::Releasing ? config.releaseTimeout : config.timeout);
+               (state == State::Releasing ? (!config.limitReleaseTime || elapsed < config.releaseTimeout)
+                                          : elapsed < config.timeout);
     }
 
     bool settled(double position, double dt, bool unloaded = true)

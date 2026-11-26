@@ -330,7 +330,8 @@ The node accepts `bus:=USB|SPI`, `data_rate:=1M|2M|5M|8M`,
 | `homing_torque_nm` / `homing_damping_nm_s_rad` | 1.0 / 0.5 | Homing-only search effort and damping; stop dwell needs measured directional effort at least half this torque |
 | `homing_torque_limit_nm` | 2.0 | Total search torque cap, including damping |
 | `homing_contact_duration_s` | 0.25 | Powered-stop and unloaded-release position dwell |
-| `homing_timeout_s` | 2.0 | Deadline for each powered homing search; each disabled homing release has its own fixed 3 s deadline |
+| `homing_timeout_s` | 2.0 | Deadline for each powered homing search |
+| `homing_limit_release_time` | true | Apply a 3 s deadline to each disabled homing release |
 | `close_contact_torque_nm` | 0.35 | Minimum directional torque for closing contact or normal-opening obstruction |
 | `close_contact_velocity_rad_s` | 0.03 | Object-window average velocity/range threshold; instantaneous/position-derived threshold for normal opening and closed-endpoint settling |
 | `close_contact_duration_s` | 0.15 | Consecutive contact or settled-endpoint evidence required |
@@ -658,8 +659,9 @@ loss, or starting another home. A partial or failed home never installs it.
 
 `homing_torque_nm=1.0`, `homing_damping_nm_s_rad=0.5`, `homing_torque_limit_nm=2.0`,
 `homing_contact_duration_s=0.25` and `homing_timeout_s=2.0` configure the stop
-dwell and each powered-search deadline. Each disabled release has a separate
-3 s deadline (`ImpedanceHome::Config::releaseTimeout`, not a ROS parameter).
+dwell and each powered-search deadline. By default each disabled release has a separate
+3 s deadline. Setting `homing_limit_release_time=false` allows passive rebound
+to continue until all drives settle, subject to the overall group deadline.
 Searches and disabled releases have no preset position or travel bound, allowing
 the sequence to measure the actual stops. Service callers must allow **three
 search deadlines plus three release deadlines, plus setup and communication

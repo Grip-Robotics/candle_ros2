@@ -110,6 +110,7 @@ inline candleParams_S readParams(const rclcpp::Node::SharedPtr& node)
     node->declare_parameter<double>("homing_travel_margin_rad", 0.5);
     node->declare_parameter<double>("homing_contact_duration_s", 0.25);
     node->declare_parameter<double>("homing_timeout_s", 2.0);
+    node->declare_parameter<bool>("homing_limit_release_time", true);
 
     candleParams_S params;
     params.data_rate   = node->get_parameter("data_rate").as_string();
@@ -175,6 +176,7 @@ inline candleParams_S readParams(const rclcpp::Node::SharedPtr& node)
         node->get_parameter("homing_travel_margin_rad").as_double();
     params.home.contactDuration = node->get_parameter("homing_contact_duration_s").as_double();
     params.home.timeout = node->get_parameter("homing_timeout_s").as_double();
+    params.home.limitReleaseTime = node->get_parameter("homing_limit_release_time").as_bool();
     return params;
 }
 

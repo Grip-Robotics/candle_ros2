@@ -44,17 +44,25 @@ struct LimitDrive
     std::optional<std::array<float, 3>> forcedReadback;
     Error_t writeResult = Error_t::OK, readResult = Error_t::OK;
     unsigned writes = 0, reads = 0;
-    Error_t writeRegisters(Register& profile, Register& ceiling, Register& torque)
+    unsigned failWriteAt = 0, failReadAt = 0;
+    std::size_t index(const Register& reg) const
+    {
+        if (&reg == &m_mdRegisters.profileVelocity) return 0;
+        return &reg == &m_mdRegisters.maxVelocity ? 1 : 2;
+    }
+    Error_t writeRegister(Register& reg)
     {
         ++writes;
-        if (writeResult == Error_t::OK) hardware = {profile.value, ceiling.value, torque.value};
+        if (writes == failWriteAt) return Error_t::Failed;
+        if (writeResult == Error_t::OK) hardware[index(reg)] = reg.value;
         return writeResult;
     }
-    Error_t readRegisters(Register& profile, Register& ceiling, Register& torque)
+    Error_t readRegister(Register& reg)
     {
         ++reads;
+        if (reads == failReadAt) return Error_t::Failed;
         const auto values = forcedReadback.value_or(hardware);
-        profile = values[0]; ceiling = values[1]; torque = values[2];
+        reg = values[index(reg)];
         return readResult;
     }
 };
@@ -73,8 +81,8 @@ TEST(DriveStateTest, GripperVelocityCeilingDoesNotFollowOpeningClosingOrHomingRa
         EXPECT_FLOAT_EQ(md.hardware[1], 1500.f);
         EXPECT_FLOAT_EQ(md.hardware[2], torque);
     }
-    EXPECT_EQ(md.writes, 4u);
-    EXPECT_EQ(md.reads, 4u);
+    EXPECT_EQ(md.writes, 12u);
+    EXPECT_EQ(md.reads, 12u);
 }
 
 TEST(DriveStateTest, GripperLimitsRequireSuccessfulWriteAndReadback)
@@ -100,8 +108,21 @@ TEST(DriveStateTest, GripperLimitsRejectClampedStaleAndNonfiniteReadback)
         LimitDrive md;
         md.forcedReadback = readback;
         EXPECT_FALSE(candle_ros2::configureGripperLimits(md, 10, 2));
-        EXPECT_EQ(md.writes, 1u);
-        EXPECT_EQ(md.reads, 1u);
+        EXPECT_EQ(md.writes, 3u);
+        EXPECT_EQ(md.reads, 3u);
+    }
+}
+
+TEST(DriveStateTest, PartialLimitSetupOrReadbackNeverSucceeds)
+{
+    for (unsigned step=1;step<=3;++step) {
+        LimitDrive failedWrite; failedWrite.failWriteAt=step;
+        EXPECT_FALSE(candle_ros2::configureGripperLimits(failedWrite, 10, 2));
+        EXPECT_EQ(failedWrite.writes,step);
+        EXPECT_EQ(failedWrite.reads,0u);
+        LimitDrive failedRead; failedRead.failReadAt=step;
+        EXPECT_FALSE(candle_ros2::configureGripperLimits(failedRead, 10, 2));
+        EXPECT_EQ(failedRead.reads,step);
     }
 }
 
@@ -223,6 +244,7 @@ struct RebootDrive {
     unsigned resets=0, disables=0;
     bool readFails=false, resetFails=false, staysFaulted=false, disableFails=false, remainsEnabled=false;
     unsigned bootReadFailures=0;
+    unsigned postResetQuickStatus=0x4000;
     Error_t readRegister(Register&) {
         if (readFails) return Error_t::Failed;
         if (resets && bootReadFailures) { --bootReadFailures; return Error_t::Failed; }
@@ -236,7 +258,7 @@ struct RebootDrive {
     }
     Error_t reset() {
         ++resets;
-        if (!staysFaulted) { m_mdRegisters.state.value=64; m_mdRegisters.quickStatus.value=0; }
+        if (!staysFaulted) { m_mdRegisters.state.value=64; m_mdRegisters.quickStatus.value=postResetQuickStatus; }
         return resetFails?Error_t::Failed:Error_t::OK;
     }
 };
@@ -247,6 +269,20 @@ TEST(StartupReboot, FaultEightRebootsOnceAndVerifiesDisabled) {
     EXPECT_TRUE(candle_ros2::prepareStartupReboot(md,noWait));
     EXPECT_TRUE(candle_ros2::rebootStartupDrive(md,noWait));
     EXPECT_EQ(md.disables,0u); EXPECT_EQ(md.resets,1u);
+}
+TEST(StartupReboot, InformationalQuickStatusFlagsDoNotRejectHealthyDisabledDrive) {
+    for (unsigned flags : {0u, 0x4000u, 0x8000u, 0xc000u}) {
+        RebootDrive md; md.postResetQuickStatus=flags;
+        EXPECT_TRUE(candle_ros2::rebootStartupDrive(md,noWait)) << flags;
+        EXPECT_EQ(md.resets,1u);
+    }
+}
+TEST(StartupReboot, EveryQuickFaultOrReservedBitStillBlocksHoming) {
+    for (unsigned bit=0;bit<14;++bit) {
+        RebootDrive md; md.postResetQuickStatus=0x4000u | (1u << bit);
+        EXPECT_FALSE(candle_ros2::rebootStartupDrive(md,noWait)) << bit;
+        EXPECT_EQ(md.resets,1u);
+    }
 }
 TEST(StartupReboot, EnabledDriveMustBeStoppedBeforeReset) {
     RebootDrive md; md.m_mdRegisters.state.value=39;

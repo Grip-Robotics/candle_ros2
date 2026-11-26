@@ -120,6 +120,28 @@ TEST(ImpedanceHome, PassiveReleaseDeadlineIsSeparateAndMustAllowTheDwell)
     EXPECT_DOUBLE_EQ(home.command().torque, 0.0);
 }
 
+TEST(ImpedanceHome, PassiveReleaseCanFinishAfterThreeSecondsWithFreshSettledFeedback)
+{
+    auto config = ImpedanceHome::Config{};
+    config.limitReleaseTime = false;
+    ImpedanceHome home(0, -1, config, homeMotion());
+    home.beginRelease();
+    for (int i = 0; i < 400; ++i)
+    {
+        EXPECT_EQ(home.updateRelease(i * .01, 1, 0, .01), ImpedanceHome::State::Releasing);
+        EXPECT_DOUBLE_EQ(home.command().torque, 0.0);
+    }
+    for (int i = 0; i < 24; ++i)
+        EXPECT_EQ(home.updateRelease(3.99, 0, 0, .01), ImpedanceHome::State::Releasing);
+    EXPECT_EQ(home.updateRelease(3.99, 0, 0, .01), ImpedanceHome::State::Ready);
+
+    home.beginRelease();
+    EXPECT_EQ(home.updateRelease(3.99, 0, 0, .26), ImpedanceHome::State::Failed);
+    ImpedanceHome search(0, -1, config, homeMotion());
+    for (int i = 0; i < 201; ++i) search.update(-.01 * i, -1, -1, .01);
+    EXPECT_EQ(search.state, ImpedanceHome::State::Failed);
+}
+
 TEST(ImpedanceHome, UnloadedDwellIsIndependentOfAbsolutePosition)
 {
     for (double position : {-.00633, .01963, .2})

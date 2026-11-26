@@ -1770,6 +1770,7 @@ void MdNode::tickHomingGroup()
     if (std::chrono::duration<double>(std::chrono::steady_clock::now() - m_homingGroup->started).count() >
         3 * (homeConfig.timeout + homeConfig.releaseTimeout) + 5.0)
     {
+        RCLCPP_ERROR(get_logger(), "Overall homing group deadline expired");
         finishHoming(false);
         return;
     }
@@ -1834,7 +1835,9 @@ void MdNode::tickHoming(mab::MD& md, double position, double velocity, double to
         job.sequence.control.state = ImpedanceHome::State::Releasing;
         if (!candle_ros2::driveDisabled(md.m_mdRegisters.state.value) ||
             job.sequence.control.updateRelease(position, velocity, torque, dt) == ImpedanceHome::State::Failed)
-            stopDrive(md, "homing phase barrier lost disabled/settled feedback before release deadline");
+            stopDrive(md, job.sequence.control.config.limitReleaseTime
+                ? "homing phase barrier lost disabled/settled feedback before release deadline"
+                : "homing phase barrier lost disabled state or valid release feedback");
         return;
     }
     const bool releasing = job.sequence.control.state == ImpedanceHome::State::Releasing;

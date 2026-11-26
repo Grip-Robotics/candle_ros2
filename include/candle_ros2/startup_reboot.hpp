@@ -45,7 +45,10 @@ bool rebootStartupDrive(Drive& md, Sleep sleep)
             md.readRegister(r.targetTorque) == Error::OK &&
             md.readRegister(r.canWatchdog) == Error::OK &&
             driveDisabled(r.state.value) && r.motionModeStatus.value == 0 &&
-            r.quickStatus.value == 0 && std::isfinite(r.targetTorque.value) &&
+            // Bits 14 (disabled) and 15 (target reached) are informational.
+            // A disabled drive normally reports 0x4000, not zero. Preserve
+            // rejection of all fault/reserved bits below those status flags.
+            (r.quickStatus.value & 0x3fff) == 0 && std::isfinite(r.targetTorque.value) &&
             r.targetTorque.value == 0 && r.canWatchdog.value > 0 && r.canWatchdog.value <= 250)
             return acknowledged;
         sleep(std::chrono::milliseconds(100));

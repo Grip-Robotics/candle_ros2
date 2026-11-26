@@ -21,8 +21,15 @@ bool configureGripperLimits(Drive& md, float profileVelocity, float torqueLimit)
     regs.profileVelocity = profileVelocity;
     regs.maxVelocity = gripperFirmwareVelocityCeilingRadS;
     regs.maxTorque = torqueLimit;
-    if (md.writeRegisters(regs.profileVelocity, regs.maxVelocity, regs.maxTorque) != Error::OK ||
-        md.readRegisters(regs.profileVelocity, regs.maxVelocity, regs.maxTorque) != Error::OK)
+    // MD 3.0.2 times out on the combined profileVelocity/limits write even
+    // when every value is unchanged. Configure while disabled with individual
+    // acknowledged writes; never accept partial setup or stale readback.
+    if (md.writeRegister(regs.profileVelocity) != Error::OK ||
+        md.writeRegister(regs.maxVelocity) != Error::OK ||
+        md.writeRegister(regs.maxTorque) != Error::OK ||
+        md.readRegister(regs.profileVelocity) != Error::OK ||
+        md.readRegister(regs.maxVelocity) != Error::OK ||
+        md.readRegister(regs.maxTorque) != Error::OK)
         return false;
     return std::isfinite(regs.profileVelocity.value) &&
            std::isfinite(regs.maxVelocity.value) && std::isfinite(regs.maxTorque.value) &&
