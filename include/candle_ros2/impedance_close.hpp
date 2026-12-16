@@ -10,6 +10,14 @@ struct ImpedanceClose
 {
     enum class State { Closing, Contact, Closed, TorqueHold, Failed };
 
+    // The service validates the request in [0, 1]. A slower profile also caps the minimum.
+    static double rampSpeed(double requested, double limitRadS)
+    {
+        constexpr double minimumRadS = 0.4;
+        const double start = std::min(minimumRadS, limitRadS);
+        return std::min(limitRadS, start + requested * (limitRadS - start));
+    }
+
     struct Config
     {
         double lead = 0.04;             // rad: maximum closing target error

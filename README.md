@@ -347,8 +347,10 @@ The node accepts `bus:=USB|SPI`, `data_rate:=1M|2M|5M|8M`,
 
 Legacy request fields `pre_close_enabled`, `pre_close_gap_mm`,
 `pre_close_offset_mm`, and `fast_speed` are retained for wire compatibility
-but ignored. `slow_speed` always selects the continuous target ramp:
-`0.4 + 5.6 * slow_speed` rad/s, capped by `gripper_velocity_limit_rad_s`.
+but ignored. The continuous closing ramp scales linearly with `slow_speed`.
+A request of 0 starts at 0.4 rad/s and 1 selects `gripper_velocity_limit_rad_s`.
+If the profile limit is below 0.4 rad/s, that lower limit applies throughout.
+The ramp is a target rate. Actual motion also depends on the impedance settings and load.
 Values must be finite and in [0, 1]. Zero still means 0.4 rad/s.
 
 Legacy launch parameters `soft_close_fast_torque_limit_nm`,

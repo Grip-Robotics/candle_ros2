@@ -5,6 +5,17 @@
 #include "candle_ros2/impedance_close.hpp"
 #include "candle_ros2/impedance_home.hpp"
 
+TEST(ImpedanceClose, NormalizedRampUsesTheConfiguredVelocityLimit)
+{
+    EXPECT_DOUBLE_EQ(ImpedanceClose::rampSpeed(0.0, 16.0), 0.4);
+    EXPECT_DOUBLE_EQ(ImpedanceClose::rampSpeed(0.5, 16.0), 8.2);
+    EXPECT_DOUBLE_EQ(ImpedanceClose::rampSpeed(1.0, 16.0), 16.0);
+    EXPECT_DOUBLE_EQ(ImpedanceClose::rampSpeed(0.5, 6.0), 3.2);
+    EXPECT_DOUBLE_EQ(ImpedanceClose::rampSpeed(1.0, 6.0), 6.0);
+    EXPECT_DOUBLE_EQ(ImpedanceClose::rampSpeed(0.0, 0.2), 0.2);
+    EXPECT_DOUBLE_EQ(ImpedanceClose::rampSpeed(1.0, 0.2), 0.2);
+}
+
 TEST(ImpedanceHome, OpeningTorqueCrossesZeroAndStopRequiresFullPositionDwell)
 {
     for (double direction : {-1.0, 1.0})

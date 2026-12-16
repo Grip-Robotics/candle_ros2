@@ -5,6 +5,6 @@ bool pre_close_enabled     # Deprecated, ignored: every close uses bounded imped
 float32 pre_close_gap_mm   # Deprecated, ignored
 float32 pre_close_offset_mm # Deprecated, ignored
 float32 fast_speed         # Deprecated, ignored
-float32 slow_speed         # Target ramp: [0, 1] -> [0.4, 6.0] rad/s, capped by gripper_velocity_limit_rad_s
+float32 slow_speed         # Target ramp fraction [0, 1]. Full scale uses gripper_velocity_limit_rad_s.
 ---
 bool[] success

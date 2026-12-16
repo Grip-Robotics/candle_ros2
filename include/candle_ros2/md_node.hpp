@@ -103,9 +103,6 @@ class MdNode : public rclcpp::Node
 
     static constexpr const char* NODE_PREFIX = "md/";
 
-    static constexpr double SOFT_CLOSE_MIN_SPEED_RAD_S = 0.4;
-    static constexpr double SOFT_CLOSE_MAX_SPEED_RAD_S = 6.0;
-
     std::unordered_map<u16, SoftCloseJob> m_softCloseJobs;
     std::unordered_map<u16, PositionTracker> m_positionTrackers;
     std::unordered_set<u16> m_motionInhibited;
@@ -251,8 +248,6 @@ class MdNode : public rclcpp::Node
     void beginRecovery(u16 id);
     bool canAcceptPositionCommand(u16 id) const;
     bool cancelSoftClose(u16 id);
-
-    static double normalizedSpeedToRadS(double normalizedSpeed);
 
     std::vector<mab::MD>::iterator findMd(std::vector<mab::MD>& mds, u16 id);
 };

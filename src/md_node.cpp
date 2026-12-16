@@ -2004,12 +2004,6 @@ bool MdNode::releasingDisabled(u16 id) const
         m_homingJobs.at(id).sequence.control.state == ImpedanceHome::State::Releasing);
 }
 
-double MdNode::normalizedSpeedToRadS(double normalizedSpeed)
-{
-    return SOFT_CLOSE_MIN_SPEED_RAD_S +
-           normalizedSpeed * (SOFT_CLOSE_MAX_SPEED_RAD_S - SOFT_CLOSE_MIN_SPEED_RAD_S);
-}
-
 bool MdNode::startImpedanceMotion(mab::MD& md, double speed, bool opening)
 {
     if (!canAcceptPositionCommand(md.m_canId))
@@ -2223,8 +2217,7 @@ void MdNode::cbSoftCloseGripper(
     }
     if (req->pre_close_enabled)
         RCLCPP_WARN(this->get_logger(), "Pre-close has been removed; using continuous impedance close");
-    const double speed = std::min<double>(gripperVelocityLimitRadS,
-                                          normalizedSpeedToRadS(req->slow_speed));
+    const double speed = ImpedanceClose::rampSpeed(req->slow_speed, gripperVelocityLimitRadS);
     for (auto id : req->device_ids)
     {
         auto md = findMd(m_mds, id);
